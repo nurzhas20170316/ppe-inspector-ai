@@ -1,0 +1,28 @@
+name: Unpack site archive
+on:
+  push:
+    paths:
+      - "*.zip"
+      - ".github/workflows/unpack.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip and commit files
+        run: |
+          set -e
+          Z=$(ls *.zip 2>/dev/null | head -1 || true)
+          if [ -z "$Z" ]; then echo "No zip found"; exit 0; fi
+          unzip -o "$Z" -d tmp_unpack
+          cp -r tmp_unpack/PPE_Inspector_AI/. .
+          rm -rf tmp_unpack "$Z"
+          touch .nojekyll
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Unpack site files from archive"
+          git push
