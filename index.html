@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PPE Inspector AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: жарқын, достық, студенттік жоба — бірақ нақты жұмыс істейтін құрал
+   IDEA: күн шуақты құрылыс алаңы: көк аспан, сары каска, түрлі-түсті белгілер
+   PICTURE: иллюстрацияланған жұмысшы + ақ карточкадағы тірі демо
+   COLOUR and TYPE: аспан көгі басым, каска сарысы, маржан-қызыл акцент, жалбыз-жасыл «ок»; Unbounded + Nunito
+   LAYOUT: көк hero → ақ демо-карточка → түрлі-түсті карточкалар торы; телефонда бір баған */
+:root{color-scheme:light dark;--bg:light-dark(#f6f8ff,#0f1430);--card:light-dark(#ffffff,#1a2150);--ink:light-dark(#141a3a,#eef1ff);--mute:light-dark(#596089,#aab2e0);--line:light-dark(#e3e7fb,#2c3570);
+--blue:#3d6bff;--sky:light-dark(#3d6bff,#2a47c9);--yel:#ffc93c;--coral:#ff6b4a;--mint:#16b98c;--violet:#8b5cf6;--ok:#16b98c;--bad:#f0442f;--unk:#8a90b0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Unbounded,Nunito,sans-serif;line-height:1.12;text-wrap:balance;margin:0}
+h2{font-size:clamp(26px,3.6vw,40px);font-weight:800;margin-bottom:22px}h3{font-size:18px;font-weight:600}
+.band{padding:clamp(32px,5vw,72px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:80px;scroll-behavior:smooth}
+button,.btn{font:800 16px/1 Nunito,sans-serif;min-height:48px;padding:0 22px;border-radius:999px;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:focus-visible,a:focus-visible,input:focus-visible,label.btn:focus-within{outline:3px solid var(--coral);outline-offset:3px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--mute);font-weight:700}
+a{color:var(--blue);text-underline-offset:3px;font-weight:700}
+@media(max-width:600px){body{font-size:16px}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);display:flex;gap:6px 18px;align-items:center;padding:10px max(5vw,16px)}
+.logo{display:flex;align-items:center;gap:8px;font:800 16px Unbounded,sans-serif;color:var(--ink);text-decoration:none;flex:none}
+.logo svg{width:34px;height:34px}
+nav .scroll{display:flex;gap:6px;white-space:nowrap;margin-left:auto;scrollbar-width:none}nav .scroll::-webkit-scrollbar{display:none}
+nav .scroll a{flex:none;color:var(--ink);text-decoration:none;font-size:15px;font-weight:700;padding:8px 12px;border-radius:999px}nav .scroll a:hover{background:var(--line)}
+@media(max-width:760px){nav{flex-wrap:wrap;position:static}nav .scroll{margin-left:0;width:100%}}
+</style>
+<nav><a class="logo" href="#demo"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#3d6bff"/><path d="M9 26c0-8 5-14 11-14s11 6 11 14z" fill="#ffc93c"/><rect x="6" y="25" width="28" height="4" rx="2" fill="#ffe08a"/></svg>PPE Inspector</a>
+<div class="scroll"><a href="#demo">Демо</a><a href="#passport">Паспорт</a><a href="#method">Әдіс</a><a href="#data">Деректер</a><a href="#tests">Тестілеу</a><a href="#limits">Шектеулер</a><a href="#tech">Технологиялар</a><a href="#author">Автор</a></div></nav>
+
+<style>
+.hero{background:linear-gradient(160deg,#3d6bff 0%,#5b8cff 55%,#7fb0ff 100%);color:#fff;padding-bottom:clamp(120px,14vw,170px);position:relative;overflow:hidden}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:center}
+.pill{display:inline-block;background:var(--yel);color:#141a3a;font-weight:800;font-size:14px;padding:6px 14px;border-radius:999px;margin-bottom:16px}
+.hero h1{font-size:clamp(30px,4.6vw,52px);font-weight:800}.hero h1 span{color:var(--yel)}
+.hero p{font-size:18px;max-width:56ch;color:#eef3ff;margin:16px 0 0}
+.scene{width:100%;height:auto;max-height:360px}
+@media(max-width:760px){.hgrid{grid-template-columns:minmax(0,1fr)}.scene{max-height:230px}}
+</style>
+<header class="hero band"><div class="wrap hgrid">
+  <div>
+    <span class="pill">Компьютерлік көру · Өндірістік қауіпсіздік</span>
+    <h1>PPE Inspector AI — <span>қорғаныс каскасын</span> кескіннен анықтау жүйесі</h1>
+    <p>Жұмыс алаңының фотосын жүктеңіз: жүйе адамдарды тауып, әрқайсысының басында каска бар-жоғын көрсетеді. Сурет ешқайда жіберілмейді — бәрі браузердің ішінде өңделеді.</p>
+  </div>
+  <svg class="scene" viewBox="0 0 420 340" aria-hidden="true">
+    <circle cx="350" cy="60" r="38" fill="#ffe08a"/><circle cx="350" cy="60" r="26" fill="#ffc93c"/>
+    <g fill="#ffffff" opacity=".85"><ellipse cx="90" cy="60" rx="46" ry="16"/><ellipse cx="120" cy="50" rx="30" ry="16"/><ellipse cx="270" cy="110" rx="34" ry="11"/></g>
+    <g stroke="#ff6b4a" stroke-width="6" fill="none"><path d="M40 330V70h150"/><path d="M40 90l24-20M40 130l24-20M40 170l24-20M40 210l24-20M40 250l24-20M40 290l24-20"/></g>
+    <line x1="170" y1="70" x2="170" y2="150" stroke="#141a3a" stroke-width="2"/><rect x="156" y="150" width="28" height="22" rx="3" fill="#8b5cf6"/>
+    <rect x="0" y="300" width="420" height="40" fill="#2a47c9"/><rect x="0" y="300" width="420" height="10" fill="#16b98c"/>
+    <path d="M230 340c0-56 26-92 66-92s66 36 66 92z" fill="#ff6b4a"/><path d="M262 262l34 50 34-50" fill="#ffc93c"/>
+    <ellipse cx="296" cy="210" rx="40" ry="46" fill="#f3c19a"/>
+    <path d="M252 202c0-36 20-60 44-60s44 24 44 60z" fill="#ffc93c"/><rect x="244" y="196" width="104" height="12" rx="6" fill="#ffe08a"/><rect x="286" y="144" width="20" height="54" rx="6" fill="#f5b700"/>
+    <circle cx="282" cy="222" r="5" fill="#141a3a"/><circle cx="312" cy="222" r="5" fill="#141a3a"/><path d="M284 240q12 10 24 0" stroke="#141a3a" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <rect x="236" y="132" width="122" height="84" rx="10" fill="none" stroke="#16b98c" stroke-width="5" stroke-dasharray="12 8"/>
+    <rect x="236" y="104" width="94" height="28" rx="14" fill="#16b98c"/><text x="283" y="123" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="15" fill="#fff">каска бар</text>
+  </svg>
+</div></header>
+
+<style>
+.demo{margin-top:calc(-1 * clamp(120px,14vw,170px) + 20px);position:relative}
+.dcard{background:var(--card);border-radius:28px;box-shadow:0 24px 60px -20px rgba(30,50,140,.35);padding:clamp(16px,2.4vw,28px);display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px}
+@media(max-width:900px){.dcard{grid-template-columns:minmax(0,1fr)}}
+.stage{background:light-dark(#eef2ff,#121842);border:3px dashed light-dark(#b9c6ff,#3a4590);border-radius:20px;min-height:380px;display:grid;place-items:center;position:relative;overflow:hidden;transition:border-color .2s,background .2s}
+.stage.drag{border-color:var(--coral);background:light-dark(#fff1ec,#2a1c3a)}.stage canvas{max-width:100%;max-height:640px;display:block;border-radius:12px}
+@media(max-width:600px){.stage{min-height:260px}}
+.empty{text-align:center;padding:24px;color:var(--mute)}.empty svg{width:120px;height:auto;margin-bottom:10px}.empty b{color:var(--ink);font-size:18px}
+.panel{display:flex;flex-direction:column;gap:16px}
+.panel h2{font-size:24px;margin:0}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.pri{background:var(--coral);color:#fff;box-shadow:0 8px 18px -8px var(--coral)}.pri:hover{filter:brightness(1.06)}
+.sec{background:var(--line);color:var(--ink)}.sec:disabled{opacity:.5;cursor:default}
+@media(max-width:600px){.row .btn,.row button{flex:1 1 140px}}
+label.sl{font-size:15px;font-weight:700;display:grid;gap:4px}input[type=range]{width:100%;accent-color:var(--blue);height:30px}
+.status{font-size:15px;color:var(--mute);min-height:1.6em}
+.verdict{font:800 clamp(24px,3vw,32px)/1.15 Unbounded,sans-serif}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpis div{border-radius:16px;padding:12px;color:#fff}.kpis b{display:block;font:800 30px Unbounded,sans-serif}.kpis span{font-size:13px;font-weight:700}
+.k1{background:var(--blue)}.k2{background:var(--mint)}.k3{background:var(--bad)}
+.people{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:220px;overflow:auto}
+.people li{display:flex;gap:10px;align-items:center;font-size:15px;background:var(--bg);border-radius:12px;padding:10px 12px}
+.dot{width:14px;height:14px;border-radius:50%;flex:none}
+.small{font-size:14px;color:var(--mute)}
+.lg{display:inline-flex;align-items:center;gap:5px;margin-right:10px;white-space:nowrap}.lg i{width:10px;height:10px;border-radius:50%;display:inline-block}
+</style>
+<section class="band demo" id="demo" style="padding-top:0"><div class="wrap dcard">
+  <div class="stage" id="stage">
+    <div class="empty" id="empty">
+      <svg viewBox="0 0 160 120" aria-hidden="true"><rect x="10" y="10" width="140" height="100" rx="18" fill="#3d6bff" opacity=".15"/><path d="M40 86c0-26 18-44 40-44s40 18 40 44z" fill="#ffc93c"/><rect x="30" y="84" width="100" height="10" rx="5" fill="#ffe08a"/><circle cx="124" cy="34" r="16" fill="#ff6b4a"/><path d="M124 26v16M116 34h16" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
+      <div><b>Суретті осында сүйреп әкеліңіз</b><br>немесе «Фото таңдау» батырмасын басыңыз · JPG, PNG, WebP</div>
+    </div>
+    <canvas id="cv" hidden></canvas>
+  </div>
+  <aside class="panel" aria-live="polite">
+    <h2>Тексеру</h2>
+    <div class="row"><label class="btn pri" for="file">Фото таңдау<input id="file" type="file" accept="image/*" hidden></label><button class="sec" id="again" disabled>Қайта талдау</button></div>
+    <label class="sl">Сезімталдық шегі: <span id="thv">0.30</span><input id="th" type="range" min="0.15" max="0.6" step="0.01" value="0.30"></label>
+    <div class="status" id="status">Модель жүктелуде…</div>
+    <div class="verdict" id="verdict">—</div>
+    <div class="kpis"><div class="k1"><b id="kp">0</b><span>адам</span></div><div class="k2"><b id="kh">0</b><span>каскамен</span></div><div class="k3"><b id="kn">0</b><span>каскасыз</span></div></div>
+    <ul class="people" id="people"></ul>
+    <p class="small"><span class="lg"><i style="background:var(--ok)"></i>каска бар</span><span class="lg"><i style="background:var(--bad)"></i>каска жоқ</span><span class="lg"><i style="background:var(--unk)"></i>анықталмады</span><br>Оқу мақсатындағы прототип: нәтиже инспектордың шешімін алмастырмайды.</p>
+  </aside>
+</div></section>
+
+<style>
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px}
+.pc{background:var(--card);border-radius:22px;padding:22px;border-top:8px solid var(--c,var(--blue))}
+.pc h3{margin-bottom:10px;display:flex;align-items:center;gap:10px}.pc h3 i{width:34px;height:34px;border-radius:10px;background:var(--c);flex:none;display:grid;place-items:center;color:#fff;font-style:normal;font-size:16px}
+.pc ul{margin:0;padding-left:20px}.pc p{margin:0}
+.wide{grid-column:1/-1}
+</style>
+<section class="band" id="passport"><div class="wrap">
+  <h2>Кейс паспорты</h2>
+  <div class="pgrid">
+    <div class="pc" style="--c:var(--blue)"><h3><i>1</i>Ұйым</h3><p>Жәңгір хан атындағы Батыс Қазақстан аграрлық-техникалық университеті</p></div>
+    <div class="pc" style="--c:var(--violet)"><h3><i>2</i>Кейс атауы</h3><p><b>PPE Inspector AI</b> — қорғаныс каскасын кескіннен анықтау жүйесі</p></div>
+    <div class="pc" style="--c:var(--coral)"><h3><i>3</i>Мәселе</h3><p>Каска кимеу — бас жарақатының негізгі себептерінің бірі. Шебер әр жұмысшыны үнемі бақылай алмайды, камера жазбаларын қолмен қарау ұзаққа созылады. Каскасыз жұмысшыны фото бойынша автоматты белгілейтін көмекші қажет.</p></div>
+    <div class="pc" style="--c:var(--mint)"><h3><i>4</i>Функциялар</h3><ul><li>Фотодан адамдар мен бас аймағын табу;</li><li>«Каска бар / жоқ / анықталмады» шешімі;</li><li>Каска түсін анықтау;</li><li>Кадр бойынша сәйкестік пайызы;</li><li>Тексеру журналы және есеп.</li></ul></div>
+    <div class="pc" style="--c:var(--yel)"><h3><i style="color:#141a3a">5</i>Күтілетін нәтиже</h3><ul><li>ЖҚҚ бақылауына кететін уақытты қысқарту;</li><li>Бұзушылықты жарақатқа дейін байқау;</li><li>Инженерге дайын есеп;</li><li>Камера ағынына қосуға негіз.</li></ul></div>
+    <div class="pc" style="--c:var(--blue)"><h3><i>6</i>Қажетті деректер</h3><ul><li>Каскалы және каскасыз жұмысшылардың белгіленген фотолары;</li><li>Әр түрлі жарық, қашықтық, ракурс;</li><li>Кәсіпорынның ЖҚҚ талаптары.</li></ul></div>
+    <div class="pc wide" style="--c:var(--violet)"><h3><i>7</i>Қосымша ескертпелер</h3><p>Суреттер серверге жіберілмейді. Жүйе адамды тұлғасы бойынша танымайды, тек каска бар-жоғын бағалайды. Соңғы шешімді қауіпсіздік маманы қабылдайды.</p></div>
+  </div>
+</div></section>
+
+<style>
+.alt{background:light-dark(#eaf0ff,#141b44)}
+.track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;counter-reset:s;list-style:none;margin:0;padding:0}
+@media(max-width:1000px){.track{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.track{grid-template-columns:minmax(0,1fr)}}
+.track li{counter-increment:s;background:var(--card);border-radius:22px;padding:20px}
+.track li::before{content:counter(s);display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--c);color:#fff;font:800 20px Unbounded,sans-serif;margin-bottom:12px}
+.track h3{margin-bottom:6px}.track p{margin:0;font-size:16px}
+.mgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:28px;align-items:center;margin-top:28px}
+@media(max-width:800px){.mgrid{grid-template-columns:minmax(0,1fr)}}
+.diag{background:var(--card);border-radius:22px;padding:16px}.diag svg{width:100%;height:auto;max-height:320px}
+.diag text{font:700 14px Nunito,sans-serif;fill:var(--ink)}
+</style>
+<section class="band alt" id="method"><div class="wrap">
+  <h2>Қалай жұмыс істейді</h2>
+  <ol class="track">
+    <li style="--c:var(--blue)"><h3>Кіріс</h3><p>Сурет оқылып, ұзын жағы 1280 пиксельге дейін кішірейтіледі; формат пен өлшем тексеріледі.</p></li>
+    <li style="--c:var(--violet)"><h3>Адамдарды табу</h3><p>MoveNet MultiPose бір кадрдағы 6 адамға дейін 17 дене нүктесін табады.</p></li>
+    <li style="--c:var(--coral)"><h3>Бас аймағы</h3><p>Көз бен құлақ нүктелерінен бас ені (w) есептеліп, бас үстіндегі аймақ алынады.</p></li>
+    <li style="--c:var(--yel)"><h3>Түс талдауы</h3><p>Пикселдер HSV-ге ауысып, каска түстері тері мен шаштан бөлек саналады.</p></li>
+    <li style="--c:var(--mint)"><h3>Шешім</h3><p>Ең үлкен түс тобының үлесі шектен асса — «каска бар». Нәтиже журналға жазылады.</p></li>
+  </ol>
+  <div class="mgrid">
+    <p style="margin:0">Каска болуы тиіс аймақ көз сызығынан <b>0,25w</b>-дан <b>1,1w</b>-ға дейін жоғары, ені <b>1,2w</b>. Мұнда w — құлақ аралығы (құлақ көрінбесе — көз аралығы × 2,4). Бас нүктелерінің сенімділігі 0,3-тен төмен болса, адам «анықталмады» деп белгіленеді.</p>
+    <div class="diag"><svg viewBox="0 0 400 300" role="img" aria-label="Бас аймағын есептеу сызбасы">
+      <path d="M100 300c0-60 44-96 100-96s100 36 100 96z" fill="#8b5cf6"/>
+      <ellipse cx="200" cy="150" rx="58" ry="68" fill="#f3c19a"/>
+      <path d="M134 132c0-46 30-76 66-76s66 30 66 76z" fill="#ffc93c"/><rect x="122" y="128" width="156" height="12" rx="6" fill="#ffe08a"/>
+      <rect x="128" y="40" width="144" height="102" rx="8" fill="none" stroke="#16b98c" stroke-width="4" stroke-dasharray="10 7"/>
+      <circle cx="178" cy="160" r="7" fill="#ff6b4a"/><circle cx="222" cy="160" r="7" fill="#ff6b4a"/><circle cx="200" cy="184" r="7" fill="#ff6b4a"/><circle cx="142" cy="166" r="7" fill="#3d6bff"/><circle cx="258" cy="166" r="7" fill="#3d6bff"/>
+      <line x1="142" y1="236" x2="258" y2="236" stroke="var(--ink)" stroke-width="3"/><line x1="142" y1="228" x2="142" y2="244" stroke="var(--ink)" stroke-width="3"/><line x1="258" y1="228" x2="258" y2="244" stroke="var(--ink)" stroke-width="3"/>
+      <text x="200" y="262" text-anchor="middle">w</text>
+      <text x="282" y="62">талданатын</text><text x="282" y="80">аймақ</text>
+      <text x="14" y="160">құлақ (●)</text><text x="292" y="200">көз, мұрын (●)</text>
+    </svg></div>
+  </div>
+</div></section>
+
+<style>
+.tcard{background:var(--card);border-radius:22px;padding:clamp(8px,1.5vw,18px)}
+</style>
+<section class="band" id="data"><div class="wrap">
+  <h2>Деректер және олардың шығу тегі</h2>
+  <div class="tcard"><table class="stack"><thead><tr><th>Дерек көзі</th><th>Не үшін қолданылады</th><th>Сілтеме</th></tr></thead><tbody>
+    <tr><td><b>MoveNet MultiPose Lightning</b> (Google, COCO-да оқытылған)</td><td>Адамдар мен дене нүктелерін табатын дайын модель; сайтпен бірге жүктеледі</td><td><a href="https://www.kaggle.com/models/google/movenet">kaggle.com/models/google/movenet</a></td></tr>
+    <tr><td><b>COCO Keypoints</b></td><td>MoveNet оқытылған 17 нүктелі адам белгілеулері</td><td><a href="https://cocodataset.org">cocodataset.org</a></td></tr>
+    <tr><td><b>Safety Helmet Wearing Dataset (SHWD)</b></td><td>Каска/бас белгіленген 7 мыңға жуық сурет — ережелерді тексеру және келесі кезеңде детекторды оқыту</td><td><a href="https://github.com/njvisionpower/Safety-Helmet-Wearing-Dataset">github.com/njvisionpower</a></td></tr>
+    <tr><td><b>Hard Hat Workers</b> (Roboflow Universe)</td><td>Құрылыс алаңындағы каскалы/каскасыз жұмысшылар — тест жиынтығы</td><td><a href="https://universe.roboflow.com/search?q=hard%20hat%20workers">universe.roboflow.com</a></td></tr>
+    <tr><td><b>Пайдаланушы суреттері</b></td><td>Демода енгізілетін кіріс; браузерден шықпайды</td><td>—</td></tr>
+  </tbody></table></div>
+</div></section>
+
+<style>
+.tests{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media(max-width:900px){.tests{grid-template-columns:minmax(0,1fr)}}
+.tests h3{margin:4px 0 12px}
+#log td:nth-child(n+3){text-align:right;white-space:nowrap}
+.lh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800}
+</style>
+<section class="band alt" id="tests"><div class="wrap">
+  <h2>Тестілеу: бес түрлі кіріс</h2>
+  <div class="tests">
+    <div class="tcard">
+      <h3>Тест сценарийлері</h3>
+      <table class="stack"><thead><tr><th>№</th><th>Кіріс сурет</th><th>Күтілетін нәтиже</th></tr></thead><tbody>
+        <tr><td><span class="n" style="background:var(--blue)">1</span></td><td>Бір жұмысшы, сары каска, алдыңғы ракурс, жақсы жарық</td><td>1 адам, «каска бар», түсі — сары</td></tr>
+        <tr><td><span class="n" style="background:var(--violet)">2</span></td><td>Бір адам каскасыз, қара шашты</td><td>1 адам, «каска жоқ»</td></tr>
+        <tr><td><span class="n" style="background:var(--coral)">3</span></td><td>Топ: 3–5 жұмысшы, біреуі каскасыз</td><td>Әр адамға жеке шешім, сәйкестік 100%-дан төмен</td></tr>
+        <tr><td><span class="n" style="background:#e0a800">4</span></td><td>Ақ каска, ашық аспан фонында</td><td>«Каска бар» — немесе фонмен шатасу қаупі</td></tr>
+        <tr><td><span class="n" style="background:var(--mint)">5</span></td><td>Адамсыз сурет немесе сурет емес файл</td><td>«Адам табылмады» / қате туралы хабар</td></tr>
+      </tbody></table>
+    </div>
+    <div class="tcard">
+      <div class="lh"><h3 style="margin:4px 0">Тексеру журналы</h3><div class="row"><button class="pri" id="copy">Есепті көшіру</button><button class="sec" id="clear">Тазалау</button></div></div>
+      <div class="scroll"><table id="log"><thead><tr><th>№</th><th>Файл</th><th>Адам</th><th>Каскамен</th><th>Сәйкестік</th></tr></thead><tbody><tr><td colspan="5" class="small">Демода талданған әр сурет осында тіркеледі. Бес сценарийді тексеріп, нәтижені «Есепті көшіру» арқылы есепке қосыңыз.</td></tr></tbody></table></div>
+      <p class="small" id="copied"></p>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.lim{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:18px}
+.lim div{border-radius:22px;padding:22px;background:var(--c);color:var(--t,#fff)}.lim p{margin:8px 0 0;font-size:16px}
+</style>
+<section class="band" id="limits"><div class="wrap">
+  <h2>Модельдің қателері мен шектеулері</h2>
+  <div class="lim">
+    <div style="--c:var(--coral)"><h3>Жалған «каска бар»</h3><p>Сары, қызыл не ақ түсті бас киім (қалпақ, капюшон, орамал) каска ретінде қабылдануы мүмкін — жүйе пішінді емес, түсті талдайды.</p></div>
+    <div style="--c:var(--violet)"><h3>Жалған «каска жоқ»</h3><p>Қара не сұр каска, қатты көлеңке немесе кешкі жарық түс белгісін әлсіретеді.</p></div>
+    <div style="--c:var(--yel);--t:#141a3a"><h3>Фонмен шатасу</h3><p>Ақ аспан не сары қабырға бас аймағына түссе, үлесті жасанды көтереді. Сезімталдық шегін арттыру көмектеседі.</p></div>
+    <div style="--c:var(--blue)"><h3>Ракурс пен қашықтық</h3><p>Арқасымен тұрған, тым алыс (бас 14 пиксельден кіші) не жабылған адамдар «анықталмады» болып шығады.</p></div>
+    <div style="--c:#0f8f6c"><h3>Адам саны</h3><p>MoveNet MultiPose бір кадрда ең көбі 6 адамды табады.</p></div>
+    <div style="--c:#141a3a"><h3>Келесі қадам</h3><p>SHWD деректерінде «head/helmet» класына YOLO детекторын оқытып, түс ережесін нақты каска детекторымен алмастыру.</p></div>
+  </div>
+</div></section>
+
+<style>
+.tech{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px}
+@media(max-width:800px){.tech{grid-template-columns:minmax(0,1fr)}}
+.comp{display:grid;gap:12px}.comp div{background:var(--card);border-radius:18px;padding:14px 16px;border-left:6px solid var(--c)}.comp p{margin:2px 0 0;font-size:16px}
+.author{background:linear-gradient(135deg,#ff6b4a,#ff9a3c);color:#fff}
+.acard{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.av{width:96px;height:96px;border-radius:28px;background:var(--yel);display:grid;place-items:center;font:800 32px Unbounded,sans-serif;color:#141a3a;flex:none}
+.author h2{margin:0 0 6px}.author p{margin:0;max-width:66ch;color:#fff4ee}
+</style>
+<section class="band alt" id="tech"><div class="wrap tech">
+  <div>
+    <h2>Қолданылған бағдарламалар</h2>
+    <div class="tcard"><table class="stack"><thead><tr><th>Құрал</th><th>Мақсаты</th></tr></thead><tbody>
+      <tr><td><b>TensorFlow.js 4.22</b></td><td>Нейрондық желіні браузерде WebGL арқылы іске қосу</td></tr>
+      <tr><td><b>Pose Detection 2.1 (MoveNet)</b></td><td>Адамдар мен дене нүктелерін анықтау</td></tr>
+      <tr><td><b>Canvas API, HSV талдауы</b></td><td>Бас аймағындағы пикселдерді өңдеу, нәтижені салу</td></tr>
+      <tr><td><b>HTML, CSS, JavaScript</b></td><td>Интерфейс; серверсіз, офлайн жұмыс</td></tr>
+      <tr><td><b>Google Colab, Python</b></td><td>Келесі кезең: SHWD-да каска детекторын оқыту</td></tr>
+    </tbody></table></div>
+  </div>
+  <div>
+    <h2>Негізгі компоненттер</h2>
+    <div class="comp">
+      <div style="--c:var(--blue)"><b>Кіріс модулі</b><p>Файлды қабылдап, тексеріп, өлшемін қалыпқа келтіреді.</p></div>
+      <div style="--c:var(--violet)"><b>Детектор</b><p>MoveNet адамдар мен 17 нүктені табады.</p></div>
+      <div style="--c:var(--coral)"><b>Талдаушы</b><p>Бас аймағын есептеп, каска түсін бағалайды.</p></div>
+      <div style="--c:var(--mint)"><b>Визуализатор және журнал</b><p>Нәтижені суретке салып, есепке жазады.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<footer class="band author" id="author"><div class="wrap acard">
+  <div class="av">СК</div>
+  <div>
+    <h2>Кадиргалиев Санжар Болатович</h2>
+    <p>Жәңгір хан атындағы Батыс Қазақстан аграрлық-техникалық университетінің білім алушысы. Жоба жеке тақырып аясында оқу мақсатындағы прототип ретінде жасалды. Орал, 2026.</p>
+  </div>
+</div></footer>
+
+<script src="lib/tf.min.js"></script>
+<script src="lib/pose-detection.min.js"></script>
+<script src="model/movenet-model.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d',{willReadFrequently:true});
+let det=null,img=null,fname='',logRows=[];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const status=t=>$('status').textContent=t;
+
+function memModel(){const M=window.MOVENET_MODEL;const b=atob(M.w),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+  return tf.io.fromMemory({modelTopology:M.topology,weightSpecs:M.specs,weightData:u.buffer,signature:M.signature})}
+async function init(){
+  try{
+    await tf.ready();
+    det=await poseDetection.createDetector(poseDetection.SupportedModels.MoveNet,{
+      modelType:poseDetection.movenet.modelType.MULTIPOSE_LIGHTNING,
+      modelUrl:memModel(),enableTracking:false});
+    status('Модель дайын ('+tf.getBackend()+'). Фото жүктеңіз.');
+  }catch(e){status('Модельді жүктеу сәтсіз: '+e.message);}
+}
+
+function rgb2hsv(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;
+  if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360}
+  return[h,mx?d/mx:0,mx]}
+// каска түсі: қанық түс немесе ақ; тері реңкі алынып тасталады
+function cls(h,s,v){
+  if(v>0.8&&s<0.16)return'ақ';
+  if(s<0.5||v<0.42)return null;
+  if(h>=8&&h<32&&s<0.68&&v<0.9)return null; // тері
+  if(h<12||h>=340)return'қызыл';if(h<38)return'қызғылт сары';if(h<70)return'сары';if(h<170)return'жасыл';if(h<260)return'көк';return null}
+
+function analyzeHead(kp){
+  const k=n=>kp.find(p=>p.name===n)||{score:0};
+  const le=k('left_eye'),re=k('right_eye'),la=k('left_ear'),ra=k('right_ear'),no=k('nose'),ls=k('left_shoulder'),rs=k('right_shoulder');
+  const ok=p=>p.score>0.3;let w,cx,ey;
+  if(ok(la)&&ok(ra)){w=Math.hypot(la.x-ra.x,la.y-ra.y);cx=(la.x+ra.x)/2}
+  else if(ok(le)&&ok(re)){w=Math.hypot(le.x-re.x,le.y-re.y)*2.4;cx=(le.x+re.x)/2}
+  else if(ok(ls)&&ok(rs)&&ok(no)){w=Math.hypot(ls.x-rs.x,ls.y-rs.y)*0.5;cx=no.x}
+  else return null;
+  const eyes=[le,re].filter(ok);ey=eyes.length?eyes.reduce((a,p)=>a+p.y,0)/eyes.length:(ok(no)?no.y-0.15*w:null);
+  if(ey==null||w<14)return null;
+  const x0=Math.max(0,Math.round(cx-0.6*w)),x1=Math.min(cv.width,Math.round(cx+0.6*w));
+  const y0=Math.max(0,Math.round(ey-1.1*w)),y1=Math.min(cv.height,Math.round(ey-0.25*w));
+  if(x1-x0<6||y1-y0<6)return null;
+  const d=ctx.getImageData(x0,y0,x1-x0,y1-y0).data,cnt={};let n=0;
+  for(let i=0;i<d.length;i+=8){n++;const[h,s,v]=rgb2hsv(d[i],d[i+1],d[i+2]);const c=cls(h,s,v);if(c)cnt[c]=(cnt[c]||0)+1}
+  let best=null,bc=0;for(const c in cnt)if(cnt[c]>bc){bc=cnt[c];best=c}
+  return{box:[x0,y0,x1-x0,y1-y0],ratio:n?bc/n:0,color:best}
+}
+
+async function run(){
+  if(!img)return;if(!det){status('Модель әлі дайын емес — бірнеше секунд күтіңіз.');return}
+  const sc=Math.min(1,1280/Math.max(img.width,img.height));
+  cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);ctx.drawImage(img,0,0,cv.width,cv.height);
+  cv.hidden=false;$('empty').hidden=true;status('Талдау жүріп жатыр…');
+  const th=+$('th').value;let poses=[];
+  try{poses=await det.estimatePoses(cv,{maxPoses:6})}catch(e){status('Талдау қатесі: '+e.message);return}
+  poses=poses.filter(p=>(p.score??1)>0.2);
+  const res=poses.map(p=>{const a=analyzeHead(p.keypoints);return{a,st:!a?'unk':a.ratio>=th?'yes':'no'}});
+  const lw=Math.max(2,cv.width/320);ctx.lineWidth=lw;ctx.font=`600 ${Math.max(13,cv.width/55)}px IBM Plex Sans,sans-serif`;
+  res.forEach((r,i)=>{const p=poses[i];const xs=p.keypoints.filter(k=>k.score>0.3);
+    const col={yes:'#16b98c',no:'#f0442f',unk:'#8a90b0'}[r.st];ctx.strokeStyle=col;
+    if(xs.length){const x=Math.min(...xs.map(k=>k.x)),y=Math.min(...xs.map(k=>k.y)),X=Math.max(...xs.map(k=>k.x)),Y=Math.max(...xs.map(k=>k.y));
+      ctx.setLineDash([lw*3,lw*2]);ctx.strokeRect(x-8,y-8,X-x+16,Y-y+16);ctx.setLineDash([])}
+    if(r.a){const[b0,b1,b2,b3]=r.a.box;ctx.lineWidth=lw*1.6;ctx.strokeRect(b0,b1,b2,b3);ctx.lineWidth=lw;
+      const t='#'+(i+1),tw=ctx.measureText(t).width+10,fh=parseInt(ctx.font.match(/\d+(?=px)/))+8;ctx.fillStyle=col;ctx.fillRect(b0,Math.max(0,b1-fh),tw,fh);ctx.fillStyle='#fff';ctx.fillText(t,b0+5,Math.max(fh-6,b1-6))}});
+  const yes=res.filter(r=>r.st==='yes').length,no=res.filter(r=>r.st==='no').length,unk=res.length-yes-no;
+  $('kp').textContent=res.length;$('kh').textContent=yes;$('kn').textContent=no;
+  const pct=(yes+no)?Math.round(100*yes/(yes+no)):null;
+  const v=$('verdict');
+  if(!res.length){v.textContent='Адам табылмады';v.style.color='var(--mute)'}
+  else if(no){v.textContent='Бұзушылық: '+no+' адам каскасыз';v.style.color='var(--bad)'}
+  else if(yes){v.textContent='Талап орындалған';v.style.color='var(--ok)'}
+  else{v.textContent='Бас аймағы көрінбейді';v.style.color='var(--mute)'}
+  $('people').innerHTML=res.map((r,i)=>{const c={yes:'#16b98c',no:'#f0442f',unk:'#8a90b0'}[r.st];
+    const t=r.st==='unk'?'анықталмады (бас нүктелері сенімсіз)':r.st==='yes'?`каска бар · ${esc(r.a.color)} · ${Math.round(r.a.ratio*100)}%`:`каска жоқ · белгі ${Math.round(r.a.ratio*100)}%`;
+    return`<li><span class="dot" style="background:${c}"></span><b>#${i+1}</b> ${t}</li>`}).join('');
+  status(res.length?`Дайын. Сәйкестік: ${pct==null?'—':pct+'%'}${unk?' · анықталмағаны: '+unk:''}`:'Суретте адам табылмады. Адамдар толық көрінетін басқа фото көріңіз.');
+  logRows.push({f:fname,p:res.length,y:yes,pct:pct==null?'—':pct+'%'});drawLog();
+}
+
+function drawLog(){const tb=$('log').tBodies[0];if(!logRows.length){tb.innerHTML='<tr><td colspan="5" class="small">Журнал бос.</td></tr>';return}
+  tb.innerHTML=logRows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.f)}</td><td>${r.p}</td><td>${r.y}</td><td>${r.pct}</td></tr>`).join('')}
+
+function load(file){
+  if(!file)return;
+  if(!file.type.startsWith('image/')){status('Қате: «'+file.name+'» сурет емес. JPG, PNG немесе WebP таңдаңыз.');logRows.push({f:file.name,p:'қате',y:'—',pct:'—'});drawLog();return}
+  if(file.size>15e6){status('Қате: файл 15 МБ-тан үлкен.');return}
+  fname=file.name;const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{img=im;$('again').disabled=false;run()};im.onerror=()=>status('Қате: суретті оқу мүмкін болмады.');im.src=u;
+}
+$('file').addEventListener('change',e=>{load(e.target.files[0]);e.target.value=''});
+const st=$('stage');
+st.addEventListener('dragover',e=>{e.preventDefault();st.classList.add('drag')});
+st.addEventListener('dragleave',()=>st.classList.remove('drag'));
+st.addEventListener('drop',e=>{e.preventDefault();st.classList.remove('drag');load(e.dataTransfer.files[0])});
+$('again').addEventListener('click',()=>{logRows.pop();run()});
+$('th').addEventListener('input',e=>$('thv').textContent=(+e.target.value).toFixed(2));
+$('th').addEventListener('change',()=>{if(img){logRows.pop();run()}});
+$('clear').addEventListener('click',()=>{logRows=[];drawLog()});
+$('copy').addEventListener('click',async()=>{
+  const txt='PPE Inspector AI — тексеру есебі\n'+logRows.map((r,i)=>`${i+1}. ${r.f}: адам ${r.p}, каскамен ${r.y}, сәйкестік ${r.pct}`).join('\n');
+  try{await navigator.clipboard.writeText(txt);$('copied').textContent='Есеп көшірілді.'}catch(e){$('copied').textContent='Көшіру мүмкін болмады — кестені қолмен белгілеп көшіріңіз.'}});
+init();
+}
+</script>
+</body>
+</html>
